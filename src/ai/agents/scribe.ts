@@ -24,7 +24,14 @@ export const def: AgentDef<"scribe"> = {
     }
     // The rule rows already name these vitals and symptoms; drop the model's duplicates under other keys.
     const taken = new Set(rules.fields.map((f) => f.label.toLowerCase()));
-    const merged = [...fields.values()].filter((f) => rules.fields.some((r) => r.key === f.key) || !taken.has(f.label.toLowerCase()));
+    const ruleKeys = new Set(rules.fields.map((f) => f.key));
+    const topics: [RegExp, string][] = [[/patient|name/i, "patient"], [/systolic|diastolic|pressure|\bbp\b/i, "bp"], [/resp|breath/i, "rr"], [/muac|arm/i, "muac"], [/temp/i, "temp"], [/weight/i, "weight"], [/duration|days/i, "duration"], [/\bage/i, "age"], [/visit|type/i, "type"]];
+    const merged = [...fields.values()].filter((f) => {
+      if (ruleKeys.has(f.key)) return true;
+      if (taken.has(f.label.toLowerCase()) || /symptom/i.test(f.key + f.label) || /[a-z]_[a-z]/.test(f.value)) return false;
+      const topic = topics.find(([re]) => re.test(`${f.key.replace(/([A-Z_])/g, " $1")} ${f.label}`))?.[1];
+      return !topic || !ruleKeys.has(topic);
+    });
     const low = merged.filter((f) => f.confidence < 0.75).map((f) => f.key);
     return {
       ...llm, vitals, fields: merged, ageMonths: rules.ageMonths ?? llm.ageMonths, patientName: llm.patientName ?? rules.patientName,

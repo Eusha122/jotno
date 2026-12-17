@@ -40,7 +40,7 @@ export function Deck({ titles, children }: { titles: string[]; children: ReactNo
     <div className="deck flex h-dvh flex-col">
       <style>{`@media print { @page { size: landscape; margin: 0 } .deck { height: auto !important; display: block !important } .deck-track { display: block !important; overflow: visible !important } .deck-slide { width: 100% !important; height: 100vh !important; break-after: page; overflow: hidden !important } .deck-slide * { -webkit-print-color-adjust: exact; print-color-adjust: exact } }`}</style>
       <div className="no-print h-1.5 bg-muted" role="progressbar" aria-label="Slide progress" aria-valuemin={1} aria-valuemax={n} aria-valuenow={at + 1}><div className="h-full bg-primary transition-[width] duration-200" style={{ width: `${((at + 1) / n) * 100}%` }} /></div>
-      <main ref={track} onScroll={onScroll} tabIndex={0} aria-label="Pitch deck slides" className="deck-track flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden outline-none [scrollbar-width:none]">{children}</main>
+      <main ref={track} onScroll={onScroll} tabIndex={0} aria-label="Pitch deck slides" className="deck-track relative flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden outline-none [scrollbar-width:none]">{children}</main>
       <div className="no-print flex items-center gap-2 border-t bg-card px-3 py-2">
         <Link href="/" className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-primary underline underline-offset-4">Judge Hub</Link>
         <p aria-live="polite" className="mx-auto min-w-0 truncate text-sm"><span className="tabular-nums">{at + 1} / {n}</span><span className="hidden sm:inline"> {titles[at]}</span></p>
