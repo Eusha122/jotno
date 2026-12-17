@@ -3,8 +3,8 @@
  "promptChars": 19778,
  "promptWords": 2890,
  "startedAt": "2026-12-17T17:55:44.158Z",
- "generatedAt": "2026-12-17T18:11:39.619Z",
- "buildMinutes": 16,
+ "generatedAt": "2026-12-17T18:34:20.062Z",
+ "buildMinutes": 39,
  "prompts": 1,
  "followUpPrompts": 0,
  "commits": [
@@ -12,6 +12,21 @@
    "hash": "d9ff6cb",
    "at": "2026-12-17T18:11:06.000Z",
    "subject": "Scaffold, contracts, seed data, AI core and shell"
+  },
+  {
+   "hash": "1b7f76e",
+   "at": "2026-12-17T18:20:31.000Z",
+   "subject": "Agents, evals, API routes, visits, dashboard, stock, reports, team, learn, memory, audit"
+  },
+  {
+   "hash": "9e8d18d",
+   "at": "2026-12-17T18:29:36.000Z",
+   "subject": "Autopilot, Copilot, admin, harness, evidence pages, Judge Mode, consent gate, safer unknown-age triage"
+  },
+  {
+   "hash": "3686fa5",
+   "at": "2026-12-17T18:34:19.000Z",
+   "subject": "Scribe merge without duplicate fields, deck scroll fix"
   }
  ],
  "repo": "https://github.com/Eusha122/jotno",
