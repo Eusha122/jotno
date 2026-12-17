@@ -50,7 +50,7 @@ export async function runAgent<N extends AgentName>(def: AgentDef<N>, rawInput: 
   else if (Date.now() < coolUntil) fallbackReason = "model cooling down after a quota or auth error";
   else {
     try {
-      const r = await generateObject({ model: google(MODEL_ID), schema: def.outputSchema, system: def.system, prompt: safePrompt, abortSignal: AbortSignal.timeout(TIMEOUT_MS), maxRetries: 0 });
+      const r = await generateObject({ model: google(MODEL_ID), schema: def.outputSchema, system: def.system, prompt: safePrompt, abortSignal: AbortSignal.timeout(TIMEOUT_MS), maxRetries: 0, providerOptions: { google: { thinkingConfig: { thinkingLevel: "minimal" } } } });
       tokensIn = r.usage.inputTokens ?? 0; tokensOut = r.usage.outputTokens ?? 0;
       const llm = def.outputSchema.parse(JSON.parse(rehydrate(JSON.stringify(r.object), map)));
       step("Model call", `${MODEL_ID} · ${tokensIn} in / ${tokensOut} out · schema valid`);
@@ -60,7 +60,7 @@ export async function runAgent<N extends AgentName>(def: AgentDef<N>, rawInput: 
       const m = e instanceof Error ? `${e.name} ${e.message}` : String(e);
       const quota = /429|quota|rate.?limit|RESOURCE_EXHAUSTED/i.test(m), auth = /api key|401|403|PERMISSION/i.test(m);
       if (quota || auth) coolUntil = Date.now() + 60_000;
-      fallbackReason = /abort|timeout/i.test(m) ? "timeout after 8 s" : quota ? "quota reached (429)" : auth ? "key rejected" : "model error or invalid output";
+      fallbackReason = /abort|timeout/i.test(m) ? "timeout after 8 s" : quota ? "quota reached (429)" : auth ? "key rejected" : /high demand|overloaded|503|unavailable/i.test(m) ? "model busy" : "model error or invalid output";
       if (process.env.DEBUG_AI) console.error(def.name, m.slice(0, 600));
     }
   }
