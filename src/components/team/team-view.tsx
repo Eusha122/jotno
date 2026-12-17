@@ -96,7 +96,7 @@ function Board() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel id="coverage" title={t("Homes visited in 30 days", "৩০ দিনে দেখা বাড়ি")} desc={t("Share of assigned homes", "দায়িত্বে থাকা বাড়ির অংশ")}>
-          <PlainBars horizontal height={250} unit="%" name={t("Homes visited", "দেখা বাড়ি")} rows={team.map((r) => ({ label: who(r.u), value: r.cover }))} summary={t(`${total} homes in all. ${low.u.area} has the most homes still to visit (${low.cover}% visited).`, `মোট ${n(total)}টি বাড়ি। ${low.u.area}: এখনো সবচেয়ে বেশি বাড়ি বাকি (${n(low.cover)}% দেখা হয়েছে)।`)} />
+          <PlainBars horizontal height={250} unit="%" name={t("Homes visited", "দেখা বাড়ি")} rows={team.map((r) => ({ label: who(r.u), value: r.cover }))} summary={t(`${total} homes in all. ${low.u.area} could use help first: ${low.cover}% of its homes were visited.`, `মোট ${n(total)}টি বাড়ি। ${low.u.area} এলাকায় আগে সাহায্য দরকার: ${n(low.cover)}% বাড়ি দেখা হয়েছে।`)} />
         </Panel>
         <section id="ai-queue" className="min-w-0 scroll-mt-20">
           <h2 className="font-semibold">{t("AI drafts waiting for a person", "মানুষের অপেক্ষায় এআই খসড়া")} <span className="text-muted-foreground tabular-nums">({n(pending.length)})</span></h2>

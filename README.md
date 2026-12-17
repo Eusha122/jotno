@@ -10,13 +10,13 @@ Challenge: **AI Community Health Worker Copilot**. Built from one prompt, [MASTE
 
 | Page | Link |
 |---|---|
-| Judge Hub | __LIVE_URL__ |
-| Demo user, one click | __LIVE_URL__/demo-user |
-| Demo admin, one click | __LIVE_URL__/demo-admin |
-| Flood-day Autopilot (simulation) | __LIVE_URL__/app/autopilot?play=1 |
-| Prompt to product | __LIVE_URL__/prompt |
-| Self-checks for AI evaluators | __LIVE_URL__/judge.json |
-| Site summary for AI evaluators | __LIVE_URL__/llms.txt |
+| Judge Hub | https://jotno-navy.vercel.app |
+| Demo user, one click | https://jotno-navy.vercel.app/demo-user |
+| Demo admin, one click | https://jotno-navy.vercel.app/demo-admin |
+| Flood-day Autopilot (simulation) | https://jotno-navy.vercel.app/app/autopilot?play=1 |
+| Prompt to product | https://jotno-navy.vercel.app/prompt |
+| Self-checks for AI evaluators | https://jotno-navy.vercel.app/judge.json |
+| Site summary for AI evaluators | https://jotno-navy.vercel.app/llms.txt |
 
 ## Judge walkthrough (5 minutes)
 

@@ -71,7 +71,7 @@ function build() {
     const m = addMember(hh.id, "F", teen ? 16 * 12 + 4 : int(19, 38) * 12, p === 0 ? { name: "Salma Begum", nameBn: "সালমা বেগম", ageMonths: 26 * 12 } : teen ? { confidential: true } : {});
     const weeks = p === 0 ? 34 : int(8, 39), lmp = addDays(DEMO_TODAY, -(weeks * 7 + (p === 0 ? 2 : int(0, 6)))), gw = gestWeeks(lmp, DEMO_TODAY);
     const ancDone = ANC.filter((a) => a.day < gw * 7 - 10 && r() > 0.22).map((a) => a.code);
-    pregnancies.push({ id: `p-${String(p + 1).padStart(2, "0")}`, tenantId: T, memberId: m.id, lmp, edd: addDays(lmp, 280), gestWeeks: gw, gravida: int(1, 4), ancDone: p === 0 ? ["ANC1", "ANC2", "ANC4"] : ancDone, risk: p === 0 ? "yellow" : pick(["green", "green", "green", "yellow"] as const) });
+    pregnancies.push({ id: `p-${String(p + 1).padStart(2, "0")}`, tenantId: T, memberId: m.id, lmp, edd: addDays(lmp, 280), gestWeeks: gw, gravida: ((g) => (p === 0 ? 2 : g))(int(1, 4)), ancDone: p === 0 ? ["ANC1", "ANC2", "ANC4"] : ancDone, risk: p === 0 ? "yellow" : pick(["green", "green", "green", "yellow"] as const) });
   }
   // 64 under-fives, including one pair of twins and one unknown birth date
   for (let c = 0; c < 64; c++) {
@@ -87,6 +87,8 @@ function build() {
       vaccinations.push({ id: `vx-${vaccinations.length + 1}`, tenantId: T, memberId: m.id, code: e.code, label: e.label, dueDate, givenDate: given ? addDays(dueDate, int(0, 3)) : null });
     }
   }
+  // doses more than a year late are treated as given but recorded late, so the due list stays believable
+  for (const v of vaccinations) if (!v.givenDate && diffDays(DEMO_TODAY, v.dueDate) > 365) v.givenDate = addDays(v.dueDate, 21);
   // everyone else, up to 520 members
   for (let k = 0; members.length < 520; k++) addMember(households[k % 120].id, r() > 0.5 ? "F" : "M", int(6, 74) * 12);
 

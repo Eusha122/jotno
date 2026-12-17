@@ -1,5 +1,5 @@
 /** Pure numbers shared by the dashboard, reports, team view and the daily brief route. No React, no browser APIs. */
-import { households, members, vaccinations } from "@/data/seed";
+import { VILLAGES, households, members, vaccinations } from "@/data/seed";
 import { DEMO_NOW, DEMO_TODAY, addDays, addMinutes, diffDays } from "@/lib/clock";
 import { GRACE } from "@/lib/clinical/schedule";
 import type { Household, Level, Medicine, Member, Visit } from "@/types";
@@ -8,6 +8,8 @@ import type { ReporterInput, StockInput } from "@/types/agents";
 export const hhById = new Map<string, Household>(households.map((h) => [h.id, h]));
 export const memberById = new Map<string, Member>(members.map((m) => [m.id, m]));
 export const villageOf = (householdId: string) => hhById.get(householdId)?.village ?? "Unknown";
+/** Bangla village names in report text that the agents write with English place names. */
+export const villagesBn = (text: string) => VILLAGES.reduce((x, v) => x.replaceAll(v.name, v.bn), text);
 export const chwOfMember = (memberId: string) => hhById.get(memberById.get(memberId)?.householdId ?? "")?.chwId;
 
 /** Dhaka calendar day. Visits saved live carry the real clock, so anything after the demo day counts as today. */

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-const Autopilot = (_: { autoStart?: boolean; loop?: boolean; kiosk?: boolean }) => null; // TEMP
+import { Autopilot } from "@/components/autopilot/autopilot";
 /** Full-screen loop for a stand or a jury room. */
 export function Kiosk({ qr, url }: { qr: string; url: string }) {
   return (

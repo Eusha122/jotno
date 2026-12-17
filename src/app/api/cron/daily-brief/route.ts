@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { reporterFallback, stockFallback } from "@/ai/fallbacks/operations";
-import { reporterInput, stockInput } from "@/components/dashboard/metrics";
+import { reporterInput, stockInput, villagesBn } from "@/components/dashboard/metrics";
 import { TENANT_ID, medicines as seedMedicines, visits as seedVisits } from "@/data/seed";
 import { DEMO_TODAY } from "@/lib/clock";
 import { getRepo } from "@/lib/data";
@@ -13,9 +13,9 @@ function buildBrief(visits: Visit[], medicines: Medicine[], source: "register" |
   const report = reporterFallback(reporterInput(visits)), stock = stockFallback(stockInput(medicines)), need = stock.items.filter((x) => x.action !== "ok");
   const nameBn = (id: string) => medicines.find((m) => m.id === id)?.nameBn ?? id;
   return {
-    date: DEMO_TODAY, titleEn: `Daily brief: ${report.titleEn.toLowerCase()}`,
+    date: DEMO_TODAY, titleEn: `Daily brief: ${report.titleEn.replace("Report", "report")}`,
     bodyEn: `${report.bodyEn} Stock: ${need.length ? need.map((x) => `${x.name} (${x.action === "discard" ? "expired, do not use" : `${x.daysLeft} days left`})`).join(", ") : "every item has enough"}.`,
-    bodyBn: `${report.bodyBn} মজুদে ব্যবস্থা দরকার: ${need.length ? need.map((x) => nameBn(x.medicineId)).join(", ") : "কিছু নেই"}।`,
+    bodyBn: `${villagesBn(report.bodyBn)} মজুদে ব্যবস্থা দরকার: ${need.length ? need.map((x) => nameBn(x.medicineId)).join(", ") : "কিছু নেই"}।`,
     clusters: report.clusters, stock: need, totals: report.totals, generatedBy: `rules (Reporter and Stock agents), ${source}`,
   };
 }

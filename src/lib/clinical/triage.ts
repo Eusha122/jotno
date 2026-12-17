@@ -8,7 +8,8 @@ import type { TriageInput, TriageOutput } from "@/types/agents";
 
 type Rule = { id: string; level: Level; points: number; en: string; bn: string; source: string; when: (i: TriageInput) => boolean };
 const has = (i: TriageInput, ...s: Symptom[]) => s.some((x) => i.symptoms.includes(x));
-const under5 = (i: TriageInput) => i.ageMonths !== null && i.ageMonths < 60;
+/** With no age, a MUAC reading or very fast breathing means a young child until someone proves otherwise: the safe direction. */
+const under5 = (i: TriageInput) => (i.ageMonths !== null ? i.ageMonths < 60 : !i.pregnant && !i.postpartum && (i.vitals.muacMm != null || (i.vitals.respRate ?? 0) >= 50));
 /** IMCI fast-breathing cut-offs by age */
 export const fastBreathingLimit = (ageMonths: number) => (ageMonths < 2 ? 60 : ageMonths < 12 ? 50 : 40);
 const IMCI = "WHO IMCI chart booklet", ANC = "WHO ANC recommendations";
@@ -28,7 +29,7 @@ export const TRIAGE_RULES: Rule[] = [
   { id: "vomits", level: "red", points: 78, en: "Vomits everything", bn: "সব বমি করে দিচ্ছে", source: IMCI, when: (i) => under5(i) && has(i, "vomits_everything") },
   { id: "lethargic", level: "red", points: 88, en: "Lethargic or unconscious", bn: "নিস্তেজ বা অচেতন", source: IMCI, when: (i) => has(i, "lethargic") },
   { id: "sam", level: "red", points: 78, en: "Severe acute malnutrition sign (MUAC < 115 mm)", bn: "মারাত্মক অপুষ্টির লক্ষণ (MUAC < ১১৫ মিমি)", source: IMCI,
-    when: (i) => under5(i) && (i.ageMonths ?? 0) >= 6 && i.vitals.muacMm != null && i.vitals.muacMm < 115 },
+    when: (i) => under5(i) && (i.ageMonths ?? 6) >= 6 && i.vitals.muacMm != null && i.vitals.muacMm < 115 },
   { id: "young-fever", level: "red", points: 84, en: "Fever in a baby under 2 months", bn: "২ মাসের কম বয়সী শিশুর জ্বর", source: IMCI,
     when: (i) => i.ageMonths !== null && i.ageMonths < 2 && (has(i, "fever") || (i.vitals.tempC ?? 0) >= 37.5) },
   { id: "severe-dehydration", level: "red", points: 82, en: "Diarrhoea with sunken eyes in a weak child", bn: "পাতলা পায়খানা, চোখ বসা ও দুর্বল শিশু", source: IMCI,
@@ -36,7 +37,7 @@ export const TRIAGE_RULES: Rule[] = [
   { id: "postpartum-fever", level: "red", points: 80, en: "Fever or foul discharge after birth", bn: "প্রসবের পরে জ্বর বা দুর্গন্ধযুক্ত স্রাব", source: ANC, when: (i) => i.postpartum && has(i, "fever", "foul_discharge") },
   { id: "indrawing", level: "red", points: 80, en: "Chest indrawing", bn: "বুকের নিচের অংশ ভেতরে ঢুকে যাওয়া", source: IMCI, when: (i) => has(i, "chest_indrawing") },
   { id: "fast-breathing", level: "yellow", points: 58, en: "Fast breathing for age", bn: "বয়স অনুযায়ী দ্রুত শ্বাস", source: IMCI,
-    when: (i) => under5(i) && i.vitals.respRate != null && i.vitals.respRate >= fastBreathingLimit(i.ageMonths ?? 0) },
+    when: (i) => under5(i) && i.vitals.respRate != null && i.vitals.respRate >= fastBreathingLimit(i.ageMonths ?? 6) },
   { id: "breathing", level: "yellow", points: 60, en: "Difficulty breathing", bn: "শ্বাসকষ্ট", source: IMCI, when: (i) => has(i, "breathing_difficulty") },
   { id: "bp-high", level: "yellow", points: 55, en: "Raised blood pressure (≥140/90)", bn: "রক্তচাপ বেশি (≥১৪০/৯০)", source: ANC,
     when: (i) => ((i.vitals.systolic ?? 0) >= 140 || (i.vitals.diastolic ?? 0) >= 90) },

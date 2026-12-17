@@ -35,7 +35,7 @@ export default async function Page() {
         <Section id="runs" title="Runs, step by step" lead="Open a run to see each step, tokens, estimated cost and the Guardian result. Synthetic history fills the list until you run an agent.">
           <RunConsole serverRuns={runs} />
         </Section>
-        <Section id="evals" title="Golden cases" lead="Three cases per agent. This button tests the rules, with no model call, so the result is free and repeatable. Run npm run eval from the repository for the command line version.">
+        <Section id="evals" title="Golden cases" lead="At least three cases per agent. This button tests the rules, with no model call, so the result is free and repeatable. Run npm run eval from the repository for the command line version.">
           <EvalRunner initial={evals} />
         </Section>
         <Section id="prompts" title="Prompt versions" lead="Each prompt is a file with a version. Older versions are kept, so a change in behaviour can be traced to a change in words.">

@@ -29,7 +29,8 @@ function initial() {
     careDone: {} as Record<string, string[]>,
     autonomy: DEFAULT_AUTONOMY, agentEnabled: Object.fromEntries(AGENT_NAMES.map((a) => [a, true])) as Record<AgentName, boolean>,
     flags: { autopilot: true, voice_input: true, daily_brief: true, live_model: true, red_team_box: true, dhis2_export: true } as Record<string, boolean>,
-    rbac: DEFAULT_RBAC as RbacMatrix, consents: {} as Record<string, boolean>,
+    rbac: DEFAULT_RBAC as RbacMatrix, /** keys: `referral:<id>` and `<memberId>:<purpose>` */
+    consents: { "referral:r-001": true } as Record<string, boolean>,
   };
 }
 type Data = ReturnType<typeof initial>;
@@ -85,7 +86,12 @@ export const useStore = create<StoreState>()(persist((set, get) => ({
   },
   resolveConflict: (id, choice) => {
     const q = get().syncQueue.find((x) => x.id === id); if (!q) return;
-    set((s) => ({ syncQueue: s.syncQueue.map((x) => (x.id === id ? { ...x, status: s.online ? "synced" as const : "pending" as const } : x)), visits: s.visits.map((v) => (v.id === q.entityId ? { ...v, version: v.version + 1 } : v)) }));
+    const picked: Record<string, string> = (choice === "mine" ? q.mine : choice === "theirs" ? q.theirs : choice) ?? {};
+    set((s) => ({ syncQueue: s.syncQueue.map((x) => (x.id === id ? { ...x, status: s.online ? "synced" as const : "pending" as const } : x)), visits: s.visits.map((v) => {
+        if (v.id !== q.entityId) return v;
+        const bp = picked["Blood pressure"]?.match(/^(\d+)\/(\d+)/);
+        return { ...v, version: v.version + 1, note: picked.Note ?? v.note, vitals: bp ? { ...v.vitals, systolic: +bp[1], diastolic: +bp[2] } : v.vitals };
+      }) }));
     get().log("sync.conflict_resolved", q.entity, `${q.entityId}: ${typeof choice === "string" ? `kept ${choice === "mine" ? "this phone" : "the other phone"}` : "merged field by field"}`, "warn");
   },
   saveVisit: (v) => {
@@ -113,6 +119,7 @@ export const useStore = create<StoreState>()(persist((set, get) => ({
     const r = get().referrals.find((x) => x.id === id);
     if (!r) return { ok: false, error: "Referral not found" };
     if (!canMove(r.status, to)) { get().log("referral.illegal_transition", "referral", `${id}: ${r.status} to ${to} rejected`, "warn"); return { ok: false, error: `A ${r.status} referral cannot move to ${to}` }; }
+    if (to === "sent" && !get().consents[`referral:${id}`]) { get().log("referral.no_consent", "referral", `${id}: sending stopped, no consent recorded`, "warn"); return { ok: false, error: "Consent is not recorded. Open the referral, ask the patient, then send. In an emergency call 999." }; }
     const at = now();
     set((s) => ({ referrals: s.referrals.map((x) => (x.id !== id ? x : {
       ...x, status: to, updatedAt: at, feedback: o.feedback ?? x.feedback, refusedReason: to === "refused" ? o.refusedReason ?? "No reason given" : to === "draft" ? null : x.refusedReason,

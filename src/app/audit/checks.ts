@@ -109,17 +109,20 @@ function parity(): Result {
 
 /* ---------- checks on state ---------- */
 const originNote = (runs: AgentRun[]) => { const s = runs.filter((r) => r.origin === "seed").length; return s === runs.length ? "all from synthetic seed history" : `${runs.length - s} live or simulated, ${s} from synthetic seed history`; };
+/** A good rate that rests on synthetic history is not evidence, so it can score low at best. */
+const ENOUGH = 10;
+const proven = (runs: AgentRun[]) => runs.filter((r) => r.origin !== "seed").length >= ENOUGH;
 function hitl(runs: AgentRun[]): Result {
   const need = runs.filter((r) => !["auto", "blocked"].includes(r.decision)), decided = need.filter((r) => r.decision !== "pending"), changed = decided.filter((r) => r.decision !== "approved"), rate = pct(decided.length, need.length);
-  return { severity: rate >= 80 ? "pass" : rate >= 50 ? "low" : "medium", evidence: `${decided.length} of ${need.length} drafts that need a person were decided (${rate}%), and people edited or rejected ${changed.length}. Runs: ${originNote(runs)}. Decisions taken in a browser stay in that browser.`, remediation: "Save decisions on the server and review pending drafts each day.", owner: "Supervisor" };
+  return { severity: rate >= 80 && proven(runs) ? "pass" : rate >= 50 ? "low" : "medium", evidence: `${decided.length} of ${need.length} drafts that need a person were decided (${rate}%), and people edited or rejected ${changed.length}. Runs: ${originNote(runs)}.${proven(runs) ? "" : ` Fewer than ${ENOUGH} real runs, so this is not proof yet.`} Decisions taken in a browser stay in that browser.`, remediation: "Save decisions on the server and review pending drafts each day.", owner: "Supervisor" };
 }
 function fallback(runs: AgentRun[]): Result {
   const faults = runs.filter((r) => r.fallback && !/deterministic|requested|blocked/.test(r.fallbackReason ?? "")), rate = pct(faults.length, runs.length);
-  return { severity: !hasKey() ? "low" : rate <= 30 ? "pass" : "low", evidence: `${faults.length} of ${runs.length} runs (${rate}%) used rules because the model was unavailable. Runs: ${originNote(runs)}. AI mode now: ${aiMode()}.`, remediation: hasKey() ? "Watch the rate at /harness. Raise quota if it stays above 30%." : "Add a model key to use live answers. Rules keep every screen working without it.", owner: ENG };
+  return { severity: !hasKey() ? "low" : rate <= 30 && proven(runs) ? "pass" : "low", evidence: `${faults.length} of ${runs.length} runs (${rate}%) used rules because the model was unavailable. Runs: ${originNote(runs)}.${proven(runs) ? "" : ` Fewer than ${ENOUGH} real runs, so this is not proof yet.`} AI mode now: ${aiMode()}.`, remediation: hasKey() ? "Watch the rate at /harness. Raise quota if it stays above 30%." : "Add a model key to use live answers. Rules keep every screen working without it.", owner: ENG };
 }
 async function consent(repo: Repo): Promise<Result> {
   const n = (await repo.referrals()).length;
-  return { severity: "medium", evidence: `${n} referrals in the store and no consent record on the server. The schema has a consents table and the security page records choices in the browser, but sending a referral does not check consent yet.`, remediation: "Ask for consent on the referral slip, store it, and block sending without it except in an emergency.", owner: DPO };
+  return { severity: "low", evidence: `${n} referrals in the store. The app store refuses to send a referral without recorded consent and audits the attempt. Consent is kept in the browser; the server-side consents table is in the schema but not in use until a database is connected.`, remediation: "Connect Supabase and store each consent in the consents table.", owner: DPO };
 }
 async function health(repo: Repo): Promise<Result> {
   const t = Date.now(), n = (await repo.households()).length, ms = Date.now() - t;
@@ -131,7 +134,7 @@ async function golden(): Promise<Result> {
   try {
     const { runEvals } = await import("@/ai/evals/suite");
     const r = await runEvals({ live: false }), ok = r.filter((x) => x.pass).length, rate = pct(ok, r.length), bad = r.filter((x) => !x.pass).map((x) => `${x.agent} ${x.id}`);
-    return { severity: !r.length ? "high" : rate === 100 ? "pass" : rate >= 90 ? "low" : rate >= 75 ? "medium" : "high", evidence: `${ok} of ${r.length} golden cases pass on the rules (${rate}%).${bad.length ? ` Failing: ${bad.join(", ")}.` : ""} The live model is tested separately.`, remediation: bad.length ? "Fix the failing cases before the next release." : "Grow the set beyond three cases per agent, with clinician-written cases.", owner: "AI lead" };
+    return { severity: !r.length ? "high" : rate === 100 ? "pass" : rate >= 90 ? "low" : rate >= 75 ? "medium" : "high", evidence: `${ok} of ${r.length} golden cases pass on the rules (${rate}%).${bad.length ? ` Failing: ${bad.join(", ")}.` : ""} The live model is tested separately.`, remediation: bad.length ? "Fix the failing cases before the next release." : "Add cases written by clinicians.", owner: "AI lead" };
   } catch (e) {
     return { severity: "high", evidence: `The eval suite did not run: ${e instanceof Error ? e.name : "unknown error"}.`, remediation: "Run npm run eval and fix the first error.", owner: "AI lead" };
   }

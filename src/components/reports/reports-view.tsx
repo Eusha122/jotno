@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Download, FileText, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { reporterFallback } from "@/ai/fallbacks/operations";
-import { countByLevel, inLastDays, isoWeek, reporterInput, villageOf, visitDay } from "@/components/dashboard/metrics";
+import { countByLevel, inLastDays, isoWeek, reporterInput, villageOf, villagesBn, visitDay } from "@/components/dashboard/metrics";
 import { LevelBars, useFmt } from "@/components/dashboard/ui";
 import { AgentCard, Panel, Pill, downloadFile, toCsv } from "@/components/shared";
 import { Button } from "@/components/ui/button";
@@ -56,14 +56,14 @@ export function ReportsView() {
       <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
         <section id="draft" className="min-w-0 scroll-mt-20">
           <AgentCard key={res?.run.id ?? "preview"} title={`${t("Weekly report", "সাপ্তাহিক রিপোর্ট")}: ${t(`${date(addDays(DEMO_TODAY, -6))} to ${date(DEMO_TODAY)}`, `${date(addDays(DEMO_TODAY, -6))} থেকে ${date(DEMO_TODAY)}`)}`} run={res?.run} output={out}
-            editText={`${out.bodyBn}\n\n${out.bodyEn}`}
+            editText={`${villagesBn(out.bodyBn)}\n\n${out.bodyEn}`}
             {...(res ? {
               approveLabel: t("Approve report", "রিপোর্ট অনুমোদন"),
               onApprove: () => { setState("approved"); log("report.approved", "report", "Weekly report approved as written"); toast.success(t("Report approved. It is saved on this phone; nothing was sent.", "রিপোর্ট অনুমোদিত। ফোনে সংরক্ষিত; কোথাও পাঠানো হয়নি।")); },
               onEdit: (x: string) => { setEdited(x); setState("approved"); log("report.approved", "report", "Weekly report edited, then approved"); toast.success(t("Your wording is saved. The agent learns from it.", "আপনার লেখা সংরক্ষিত। এজেন্ট এখান থেকে শিখবে।")); },
               onReject: () => { setState("rejected"); toast(t("Draft rejected.", "খসড়া বাতিল।")); },
             } : {})}>
-            {edited ? <p className="whitespace-pre-wrap">{edited}</p> : <><p lang="bn">{out.bodyBn}</p><p lang="en">{out.bodyEn}</p></>}
+            {edited ? <p className="whitespace-pre-wrap">{edited}</p> : <><p lang="bn">{villagesBn(out.bodyBn)}</p><p lang="en">{out.bodyEn}</p></>}
             {!res && <p className="text-sm text-muted-foreground">{t("Preview from counting rules. Draft with the agent to approve, edit or reject it.", "গণনার নিয়ম থেকে প্রিভিউ। অনুমোদন, সম্পাদনা বা বাতিল করতে এজেন্ট দিয়ে লিখুন।")}</p>}
             {state === "rejected" && <p className="text-sm">{t("Draft it again, or check the counts below and write your own.", "আবার লিখুন, অথবা নিচের সংখ্যা দেখে নিজে লিখুন।")}</p>}
           </AgentCard>

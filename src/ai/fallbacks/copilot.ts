@@ -5,6 +5,7 @@ import { scribeFallback } from "@/ai/fallbacks/scribe";
 import { searchLocal } from "@/data/kb";
 import { DEMO_CHW, SALMA_ID, facilities, households, medicines, members, planItems, pregnancies, referrals, vaccinations, visits } from "@/data/seed";
 import { DEMO_TODAY, diffDays, fmtDate, toBnDigits } from "@/lib/clock";
+import { runCareRules } from "@/lib/clinical/schedule";
 import { runTriageRules } from "@/lib/clinical/triage";
 import type { CopilotInput, CopilotOutput } from "@/types/agents";
 
@@ -25,9 +26,16 @@ const INTENTS: [string, RegExp][] = [
 ];
 const QUESTION = /\?|^(what|when|how|why|which|can|should|is|are|does|do)\b|কখন|কীভাবে|কিভাবে|কত|কি করব|কী করব|কেন|koto|kokhon|kivabe/i;
 
+/** Longest delay of any ANC contact or vaccine dose, in days */
+function lateDays(memberId: string) {
+  const m = memberById.get(memberId), p = pregBy.get(memberId);
+  if (!m || (!p && m.ageMonths >= 60)) return 0;
+  const done = p ? p.ancDone : vaccinations.filter((v) => v.memberId === memberId && v.givenDate).map((v) => v.code);
+  return Math.max(0, ...runCareRules({ birthDate: p ? null : m.birthDate, lmp: p?.lmp ?? null, today: DEMO_TODAY, done }).items.map((x) => x.daysOverdue));
+}
 function todayPlan(bn: boolean): Draft {
   const mine = planItems.filter((p) => p.chwId === DEMO_CHW);
-  const r = plannerFallback({ stops: mine.map((p) => { const h = hhById.get(p.householdId)!; return { householdId: h.id, label: h.code, village: h.village, level: p.level, overdueDays: 0, flooded: h.access === "boat", lat: h.lat, lng: h.lng, reason: p.reason }; }) });
+  const r = plannerFallback({ stops: mine.map((p) => { const h = hhById.get(p.householdId)!; return { householdId: h.id, label: h.code, village: h.village, level: p.level, overdueDays: lateDays(p.memberId), flooded: h.access === "boat", lat: h.lat, lng: h.lng, reason: p.reason }; }) });
   const top = r.route.slice(0, 3).map((s) => ({ s, p: mine.find((p) => p.householdId === s.householdId)! }));
   return {
     intent: "plan", confidence: r.confidence,
@@ -55,16 +63,17 @@ function person(id: string, bn: boolean): Draft {
 function fromNote(message: string, bn: boolean): Draft | null {
   const s = scribeFallback({ note: message }), vit = Object.entries(s.vitals).filter(([k, v]) => k !== "durationDays" && v != null);
   if (!s.symptoms.length && !vit.length) return null;
-  const t = runTriageRules({ ageMonths: s.ageMonths, pregnant: s.visitType === "anc", gestWeeks: null, postpartum: false, symptoms: s.symptoms, vitals: s.vitals });
   const unknownAge = s.ageMonths === null && s.visitType === "child";
+  // A child of unknown age is checked as a one-year-old, so that the under-five danger signs are never skipped.
+  const t = runTriageRules({ ageMonths: unknownAge ? 12 : s.ageMonths, pregnant: s.visitType === "anc", gestWeeks: null, postpartum: false, symptoms: s.symptoms, vitals: s.vitals });
   const word = { red: ["RED", "লাল"], yellow: ["YELLOW", "হলুদ"], green: ["GREEN", "সবুজ"] }[t.level];
   return {
     intent: "triage", confidence: Math.min(s.confidence, t.confidence),
-    reply: bn ? `${word[1]}, স্কোর ${toBnDigits(t.score)}। ${t.nextStepBn} আমি বুঝেছি: ${s.summaryBn}।${unknownAge ? " শিশুর বয়স লিখুন, ফল বদলাতে পারে।" : ""}` : `${word[0]}, score ${t.score}. ${t.nextStep} I read: ${s.summaryEn}.${unknownAge ? " Add the child's age: it can change the result." : ""}${t.level === "red" ? " Call 999 or 16263." : ""}`,
+    reply: bn ? `${word[1]}, স্কোর ${toBnDigits(t.score)}। ${t.nextStepBn} আমি বুঝেছি: ${s.summaryBn}।${unknownAge ? " শিশুর বয়স লিখুন, ফল বদলাতে পারে।" : ""}` : `${word[0]}, score ${t.score}. ${t.nextStep} I read: ${s.summaryEn}.${unknownAge ? " Add the child's age: it can change the result." : ""}`,
     plan: bn ? ["তথ্যগুলো মিলিয়ে নিন", "ট্রায়াজ নিশ্চিত করুন", t.level === "red" ? "রেফারেল স্লিপ অনুমোদন করুন" : "পরের ভিজিট ঠিক করুন"] : ["Check the fields", "Confirm the triage", t.level === "red" ? "Approve the referral slip" : "Set the next visit"],
     toolCalls: [{ agent: "scribe", summary: `Found ${s.fields.length} fields` }, { agent: "triage", summary: `${t.level}, score ${t.score}` }],
     actions: [{ label: bn ? "ভিজিট হিসেবে খুলুন" : "Open as a visit", href: `/app/visits?note=${encodeURIComponent(message.slice(0, 400))}` }, t.level === "red" ? { label: bn ? "রেফারেল" : "Referrals", href: "/app/referrals" } : { label: bn ? "ট্রায়াজ" : "Triage", href: "/app/triage" }],
-    reasons: [...t.reasons, ...s.warnings], sources: [...new Set([...t.sources, ...s.sources])],
+    reasons: [...t.reasons, ...(unknownAge ? ["Age is missing: checked with the rules for a child of about 1 year"] : []), ...s.warnings], sources: [...new Set([...t.sources, ...s.sources])],
   };
 }
 

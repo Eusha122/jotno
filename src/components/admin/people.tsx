@@ -43,7 +43,7 @@ export function Tenants() {
 }
 
 export function People() {
-  const guard = useGuard(), role = useStore((s) => s.role), rbac = useStore((s) => s.rbac), patch = useStore((s) => s.patch), log = useStore((s) => s.log);
+  const guard = useGuard(), role = useStore((s) => (s.hydrated ? s.role : "auditor")), rbac = useStore((s) => s.rbac), patch = useStore((s) => s.patch), log = useStore((s) => s.log);
   const cols = useMemo<Column<User>[]>(() => [
     { key: "name", label: "Name", value: (u) => viewName(u.name, role) }, { key: "role", label: "Role", value: (u) => ROLE_LABEL[u.role] }, { key: "area", label: "Area", value: (u) => u.area },
     { key: "phone", label: "Phone", value: (u) => viewPhone(u.phone, role) }, { key: "active", label: "Status", value: (u) => (u.active ? "Active" : "Off") },

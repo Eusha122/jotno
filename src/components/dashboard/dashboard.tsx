@@ -6,7 +6,7 @@ import { stockFallback } from "@/ai/fallbacks/operations";
 import { Panel, Pill, RiskBadge } from "@/components/shared";
 import { buttonVariants } from "@/components/ui/button";
 import { DEMO_CHW, SALMA_ID, VILLAGES, facilities } from "@/data/seed";
-import { DEMO_NOW, DEMO_TODAY, diffDays } from "@/lib/clock";
+import { DEMO_NOW, DEMO_TODAY } from "@/lib/clock";
 import { viewName } from "@/lib/mask";
 import { useStore, useT } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -18,7 +18,7 @@ const btn = (variant: "default" | "outline" = "outline", extra = "") => buttonVa
 interface Todo { id: string; level: Level; title: string; body: string; href: string; cta: string; extra?: ReactNode }
 
 export function Dashboard() {
-  const t = useT(), { n, date, day, dateTime } = useFmt(), lang = useStore((s) => s.lang), role = useStore((s) => s.role);
+  const t = useT(), { n, day, dateTime } = useFmt(), lang = useStore((s) => s.lang), role = useStore((s) => s.role);
   const visits = useStore((s) => s.visits), referrals = useStore((s) => s.referrals), planItems = useStore((s) => s.planItems), medicines = useStore((s) => s.medicines);
   const syncQueue = useStore((s) => s.syncQueue), careDone = useStore((s) => s.careDone), alerts = useStore((s) => s.alerts), online = useStore((s) => s.online);
   const chw = role === "chw";
@@ -115,7 +115,6 @@ export function Dashboard() {
         {alerts.length ? <ul className="mt-2 divide-y border-y">{alerts.slice(0, 5).map((a) => (
           <li key={a.id}><Link href={a.href} className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-muted/50"><RiskBadge level={a.level} /><span className={cn("min-w-0 flex-1", !a.read && "font-medium")}>{t(a.title, a.titleBn)}</span>{!a.read && <Pill tone="teal">{t("New", "নতুন")}</Pill>}<span className="text-xs text-muted-foreground">{dateTime(a.at)}</span></Link></li>
         ))}</ul> : <p className="mt-1 text-sm text-muted-foreground">{t("No alerts. New red cases and late arrivals show here.", "কোনো সতর্কতা নেই। নতুন লাল কেস ও দেরি এখানে দেখাবে।")}</p>}
-        {doses.length > 0 && <p className="mt-3 text-sm text-muted-foreground">{t(`Longest overdue dose: ${diffDays(DEMO_TODAY, doses.reduce((a, b) => (a.dueDate < b.dueDate ? a : b)).dueDate)} days.`, `সবচেয়ে বেশি বাকি টিকা: ${n(diffDays(DEMO_TODAY, doses.reduce((a, b) => (a.dueDate < b.dueDate ? a : b)).dueDate))} দিন।`)} <Link href="/app/care" className="font-medium text-primary underline underline-offset-4">{t("See due care", "বাকি সেবা দেখুন")}</Link> · {date(DEMO_TODAY)}</p>}
       </section>
     </div>
   );

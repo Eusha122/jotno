@@ -93,7 +93,7 @@ export const CHECKS: Record<CheckName, () => CheckResult | Promise<CheckResult>>
     ], "Rules handle the BP typo, unknown birth date and adolescent privacy; twins, expired stock, refusals and a two-phone conflict are in the demo data");
   },
 
-  nineAgents: async () => { const ev = await runEvals(), ok = ev.filter((r) => r.pass).length; return all([["golden cases failed: " + ev.filter((r) => !r.pass).length, ev.length > 0 && ok === ev.length], ...AGENT_NAMES.map((n): [string, boolean] => [`no versioned prompt for ${n}`, (PROMPTS[n]?.length ?? 0) > 200 && /^version:/m.test(PROMPTS[n] ?? "")]),
+  nineAgents: async () => { const ev = await runEvals(), ok = ev.filter((r) => r.pass).length; return all([["golden cases failed: " + ev.filter((r) => !r.pass).length, ev.length > 0 && ok === ev.length], ...AGENT_NAMES.map((n): [string, boolean] => [`no versioned prompt for ${n}`, (PROMPTS[n]?.length ?? 0) > 200 && /^version:/m.test(PROMPTS[n] ?? "")])],
     `${AGENT_NAMES.length} prompts found (${AGENT_NAMES.map((n) => `${n} v${promptVersion(n)}`).join(", ")}); ${ok} of ${ev.length} golden cases pass on the rules`); },
 
   floodStory: () => {
